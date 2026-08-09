@@ -33,7 +33,7 @@ import magic
 
 LOG = tc.LogUtils(__name__)
 
-embedder = TabularEmbedder(os.environ["TABLE_RECOGNITION_MODEL"])
+embedder = TabularEmbedder(os.environ["TOPOSOID_TABLE_RECOGNITION_MODEL"])
 
 app = FastAPI(
     title="toposoid-common-table-recognition-web",
