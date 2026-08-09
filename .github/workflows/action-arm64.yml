@@ -45,4 +45,4 @@ jobs:
           tags: toposoid/${{ env.PJ_REPO }}:${{ env.PJ_VERSION }}-arm64
           build-args: |
             TARGET_BRANCH=${{ env.PJ_BRANCH }}
-            TABLE_RECOGNITION_MODEL=tabicl
+            TOPOSOID_TABLE_RECOGNITION_MODEL=tabicl
