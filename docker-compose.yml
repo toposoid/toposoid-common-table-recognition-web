@@ -1,0 +1,8 @@
+version: '3'
+services:
+  toposoid-common-table-recognition-web:
+    image: toposoid/toposoid-common-table-recognition-web:0.7-SNAPSHOT
+    environment: 
+      - TABLE_RECOGNITION_MODEL=tabicl 
+    ports:
+      - 9019:9019

@@ -1,0 +1,10 @@
+version: '3'
+services:
+  toposoid-common-table-recognition-web:
+    image: toposoid-common-table-recognition-web:0.7-SNAPSHOT
+    tty: true
+    environment: 
+      - TABLE_RECOGNITION_MODEL=tabicl 
+    ports:
+      - 9019:9019
+    command: /bin/bash -c "python -m http.server 8000 -d /app/toposoid-common-table-recognition-web/testdata"
