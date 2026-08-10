@@ -103,7 +103,7 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
                 else:
                     df = pd.read_csv(io.BytesIO(response.content), skiprows=input.skipRowList)   
         else:
-            raise Exception("")
+            raise Exception(f"Excluded MIME TYPE{mime}")
 
 
         X = df.astype(str).to_numpy() 
@@ -119,4 +119,4 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
         return response
     except Exception as e:
         LOG.error(traceback.format_exc(), transversalState)
-        return JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=traceback.format_exc())))
+        return JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=traceback.format_exc())), status_code=500)

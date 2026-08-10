@@ -35,7 +35,7 @@ class ErrorHandlingMiddleware(BaseHTTPMiddleware):
             response: Response = await call_next(request)
             if response.status_code != 200:
                 LOG.error(f"StatusCode:{response.status_code}", transversalState)
-                response = JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=f"StatusCode:{response.status_code}")), status_code=response.status_code)
+                #response = JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=f"StatusCode:{response.status_code}")), status_code=response.status_code)
         except Exception as e:
             ambiguousTransversalState = TransversalState(userId="ambiguous", username="", roleId=0, csrfToken = "")
             LOG.error(e, ambiguousTransversalState)
