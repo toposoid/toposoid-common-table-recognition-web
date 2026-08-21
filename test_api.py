@@ -24,6 +24,7 @@ import io
 from sklearn.metrics.pairwise import cosine_similarity
 import requests
 import shutil
+import pandas as pd
 
 #This is a unit test module
 client = TestClient(app)
@@ -49,6 +50,15 @@ def saveDecodedCsvFile(url, filename):
   text_stream = io.TextIOWrapper(byte_stream, encoding=res.best().encoding if res.best() is not None else 'utf-8', errors='ignore')
   with open(filename, 'w', encoding='utf-8') as f:
     f.write(text_stream.read().replace(",", "\t") )
+
+
+def convertExcel2TsvAndParquet(url, filename):
+  df = pd.read_excel(url)
+  for col in df.columns:
+    if df[col].dtype == 'object':
+        df[col] = df[col].astype(str)
+  df.to_csv(filename + ".tsv", index = False, sep='\t', header=False, encoding="utf-8")
+  df.to_parquet(filename + ".parquet", engine="pyarrow")
 
 
 def test_getFeatureVectorForText():
@@ -83,7 +93,7 @@ def test_getFeatureVectorForText():
   #assert not x
 
 
-def test_getFeatureVectorForExel():
+def test_getFeatureVectorForExcel():
     
   url1 = 'https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086170&fileKind=0'
   url2 = 'https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086171&fileKind=0'  
@@ -96,7 +106,7 @@ def test_getFeatureVectorForExel():
   with open("testdata/test2.xlsx", 'wb') as f:   
     shutil.copyfileobj(io.BytesIO(res2.content), f)    
 
-  singleTable1 =SingleTable(url="http://localhost:8000/test1.xlsx", skipHeaderRows= 5, multiHeaderRowsForExcel=4, sheetNameForExcel="se0101")    
+  singleTable1 =SingleTable(url="http://localhost:8000/test1.xlsx")    
   response1 = client.post("/getFeatureVector",
                       headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": transversalState},
                       json=jsonable_encoder(singleTable1))
@@ -104,7 +114,7 @@ def test_getFeatureVectorForExel():
   assert response1.status_code == 200  
   featureVector1 = FeatureVector.parse_obj(response1.json())    
 
-  singleTable2 =SingleTable(url="http://localhost:8000/test2.xlsx", skipHeaderRows= 8, multiHeaderRowsForExcel=4, sheetNameForExcel="se0102")    
+  singleTable2 =SingleTable(url="http://localhost:8000/test2.xlsx")    
   response2 = client.post("/getFeatureVector",
                       headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": transversalState},
                       json=jsonable_encoder(singleTable2))
@@ -113,5 +123,32 @@ def test_getFeatureVectorForExel():
   featureVector2 = FeatureVector.parse_obj(response2.json())    
 
   similarity_score = cosine_similarity([featureVector1.vector], [featureVector2.vector])
+  assert(similarity_score[0][0] > 0.95)
+
+def test_getFeatureVectorForParquet():
+    
+  url1 = 'https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086170&fileKind=0'
+  url2 = 'https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086171&fileKind=0'  
+
+  convertExcel2TsvAndParquet(url1, "testdata/test1")
+  convertExcel2TsvAndParquet(url2, "testdata/test2")
+
+  singleTable1 =SingleTable(url="http://localhost:8000/test1.tsv")    
+  response1 = client.post("/getFeatureVector",
+                      headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": transversalState},
+                      json=jsonable_encoder(singleTable1))
+
+  assert response1.status_code == 200  
+  featureVector1 = FeatureVector.parse_obj(response1.json())    
+
+  singleTable2 =SingleTable(url="http://localhost:8000/test2.tsv")    
+  response2 = client.post("/getFeatureVector",
+                      headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": transversalState},
+                      json=jsonable_encoder(singleTable2))
+
+  assert response2.status_code == 200  
+  featureVector2 = FeatureVector.parse_obj(response2.json())    
+
+  similarity_score = cosine_similarity([featureVector1.vector], [featureVector2.vector])  
   assert(similarity_score[0][0] > 0.95)
 

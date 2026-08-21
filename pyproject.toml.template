@@ -18,6 +18,7 @@ dependencies = [
     "requests>=2.31.0",
     "python-magic>=0.4.27",
     "openpyxl>=3.1.5",
+    "pyarrow>=25.0.1",
 ]
 
 [tool.uv.sources]

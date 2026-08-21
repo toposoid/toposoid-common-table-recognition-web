@@ -18,7 +18,6 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from typing import Optional
-#import yaml
 import traceback
 from middleware import ErrorHandlingMiddleware
 from ToposoidCommon.model import TransversalState, StatusInfo, SingleTable, FeatureVector
@@ -57,54 +56,14 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
     try:  
 
         requestHeaders = {'X_TOPOSOID_TRANSVERSAL_STATE': str(jsonable_encoder(transversalState))}  
-        response = requests.get(input.url, headers=requestHeaders, stream=True)
-
-        #Excelかテキストかそれ以外かを見分ける
-        mime = magic.from_buffer(response.content, mime=True)
-
-        if mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
-            if len(input.skipRowList) == 0:
-                if input.sheetNameForExcel == "":
-                    df = pd.read_excel(io.BytesIO(response.content), skiprows=input.skipHeaderRows, header=range(input.multiHeaderRowsForExcel)) 
-                else:
-                    df = pd.read_excel(io.BytesIO(response.content), skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRowsForExcel)), sheet_name=input.sheetNameForExcel) 
+        if input.url.endswith(".tsv"):            
+            response = requests.get(".".join(input.url.split(".")[:-1]) + ".parquet", headers=requestHeaders, stream=True)
+            if response.status_code == 200:
+                df = pd.read_parquet(io.BytesIO(response.content))
             else:
-                if input.sheetNameForExcel == "":
-                    df = pd.read_excel(io.BytesIO(response.content), skiprows=input.skipRowList, header=range(input.multiHeaderRowsForExcel)) 
-                else:
-                    df = pd.read_excel(io.BytesIO(response.content), skiprows=input.skipRowList, header=range(input.multiHeaderRowsForExcel), sheet_name=input.sheetNameForExcel) 
-        elif mime.startswith('text/'):            
-            max_length = 0
-            is_variable = False
-            foundFirstLine = False
-            
-            reader = csv.reader(io.StringIO(response.text))            
-            for i, row in enumerate(reader):
-                if len(input.skipRowList) == 0:
-                    if i < input.skipHeaderRows:
-                        continue
-                else:
-                    if i + 1 in input.skipRowList:continue
-                if foundFirstLine and not is_variable and max_length != len(row):
-                    is_variable = True
-                max_length = max(max_length, len(row))
-                foundFirstLine = True
-            
-            col_names = list(range(max_length))
-            if is_variable:
-                if len(input.skipRowList) == 0:
-                    df = pd.read_csv(io.BytesIO(response.content), skiprows=input.skipHeaderRows, header=None, names=col_names) 
-                else:
-                    df = pd.read_csv(io.BytesIO(response.content), skiprows=input.skipRowList, header=None, names=col_names) 
-            else:
-                #ヘッダを認識させられる時は、そうする。
-                if len(input.skipRowList) == 0:
-                    df = pd.read_csv(io.BytesIO(response.content), skiprows=input.skipHeaderRows)   
-                else:
-                    df = pd.read_csv(io.BytesIO(response.content), skiprows=input.skipRowList)   
+                df = getGeneralFile(input.url, requestHeaders)
         else:
-            raise Exception(f"Excluded MIME TYPE{mime}")
-
+            df = getGeneralFile(input.url, requestHeaders)
 
         X = df.astype(str).to_numpy() 
         #データをフィッティングさせてから変換（transform）        
@@ -120,3 +79,16 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
     except Exception as e:
         LOG.error(traceback.format_exc(), transversalState)
         return JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=traceback.format_exc())), status_code=500)
+
+
+def getGeneralFile(url, requestHeaders):
+    response = requests.get(url, headers=requestHeaders, stream=True)
+    #Excelかテキストかそれ以外かを見分ける
+    mime = magic.from_buffer(response.content, mime=True)
+    if mime in ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]:
+        df = pd.read_excel(io.BytesIO(response.content)) 
+    elif mime.startswith('text/'):            
+        df = pd.read_csv(io.BytesIO(response.content))                   
+    else:
+        raise Exception(f"Excluded MIME TYPE{mime}")
+    return df
