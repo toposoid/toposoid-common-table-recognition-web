@@ -88,7 +88,12 @@ def getGeneralFile(url, requestHeaders):
     if mime in ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]:
         df = pd.read_excel(io.BytesIO(response.content)) 
     elif mime.startswith('text/'):            
-        df = pd.read_csv(io.BytesIO(response.content))                   
+        try:
+            #区切り文字は自動認識させる
+            df = pd.read_csv(io.BytesIO(response.content), sep=None, engine='python')                   
+        except:
+            #区切り文字は自動認識が失敗したら下記を試みる。
+            df = pd.read_csv(io.BytesIO(response.content))                   
     else:
         raise Exception(f"Excluded MIME TYPE{mime}")
     return df
