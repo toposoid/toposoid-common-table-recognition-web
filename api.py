@@ -59,9 +59,9 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
         if input.url.endswith(".tsv"):            
             response = requests.get(".".join(input.url.split(".")[:-1]) + ".parquet", headers=requestHeaders, stream=True)
             if response.status_code == 200:
+                LOG.warning("The Parquet file was found.", transversalState)
                 df = pd.read_parquet(io.BytesIO(response.content))
-            else:
-                LOG.warning("The Parquet file was not found.", transversalState)
+            else:                
                 df = getGeneralFile(input.url, requestHeaders)
         else:
             LOG.warning("The TSV file was not found.", transversalState)
