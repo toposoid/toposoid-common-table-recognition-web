@@ -61,8 +61,10 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
             if response.status_code == 200:
                 df = pd.read_parquet(io.BytesIO(response.content))
             else:
+                LOG.warning("The Parquet file was not found.", transversalState)
                 df = getGeneralFile(input.url, requestHeaders)
         else:
+            LOG.warning("The TSV file was not found.", transversalState)
             df = getGeneralFile(input.url, requestHeaders)
 
         X = df.astype(str).to_numpy() 
@@ -72,7 +74,7 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
         embeddings = embedder.transform(X)
         #CLSトークンのみを抽出
         vector = embeddings.mean(axis=0).reshape(1, -1)  
-        LOG.info(str(vector[0]), transversalState)              
+        #LOG.info(str(vector[0]), transversalState)              
         response = JSONResponse(content=jsonable_encoder(FeatureVector(vector=vector[0].tolist())))
         LOG.info("Table vector encoding completed.", transversalState)
         return response

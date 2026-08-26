@@ -5,7 +5,7 @@ ARG TARGET_BRANCH
 ARG TOPOSOID_TABLE_RECOGNITION_MODEL
 ENV DEPLOYMENT=local
 
-COPY . /app/toposoid-common-table-recognition-webb
+#COPY . /app/toposoid-common-table-recognition-webb
 
 
 SHELL ["/bin/bash", "-c"]
