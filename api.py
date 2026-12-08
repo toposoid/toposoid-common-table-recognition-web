@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from typing import Optional
 import traceback
-from middleware import ErrorHandlingMiddleware
+#from middleware import ErrorHandlingMiddleware
 from ToposoidCommon.model import TransversalState, StatusInfo, SingleTable, FeatureVector
 from tfm_embeddings import TabularEmbedder
 import pandas as pd
@@ -29,6 +29,7 @@ import requests
 import csv
 import io
 import magic
+from ToposoidCommon.ErrorHandlingMiddleware import ErrorHandlingMiddleware
 
 LOG = tc.LogUtils(__name__)
 
@@ -67,7 +68,8 @@ def getFeatureVector(input:SingleTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[s
             LOG.warning("The TSV file was not found.", transversalState)
             df = getGeneralFile(input.url, requestHeaders)
 
-        X = df.astype(str).to_numpy() 
+        #X = df.astype(str).to_numpy() 
+        X = df
         #データをフィッティングさせてから変換（transform）        
         embedder.fit(X, y=None)
         #教師なしのテーブル比較、または目的変数(y)がない場合は y=None を指定します
@@ -88,14 +90,18 @@ def getGeneralFile(url, requestHeaders):
     #Excelかテキストかそれ以外かを見分ける
     mime = magic.from_buffer(response.content, mime=True)
     if mime in ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]:
-        df = pd.read_excel(io.BytesIO(response.content)) 
+        #df = pd.read_excel(io.BytesIO(response.content)) 
+        df = pd.read_excel(io.BytesIO(response.content), header=None)
+        df = df.fillna("").astype(str)
     elif mime.startswith('text/'):            
         try:
             #区切り文字は自動認識させる
             df = pd.read_csv(io.BytesIO(response.content), sep=None, engine='python')                   
         except:
             #区切り文字は自動認識が失敗したら下記を試みる。
-            df = pd.read_csv(io.BytesIO(response.content))                   
+            #df = pd.read_csv(io.BytesIO(response.content))   
+            rows = [line.split("\t") for line in response.text.splitlines()]
+            df = pd.DataFrame(rows).fillna("")                
     else:
         raise Exception(f"Excluded MIME TYPE{mime}")
     return df
