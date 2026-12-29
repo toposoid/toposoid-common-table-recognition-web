@@ -23,7 +23,7 @@ The first startup takes a long time until docker pull finishes.
 ## Usage
 - Execute the following on the Docker host.
 ```bash
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-common-table-recognition-web/ {print $1}') bash -c "cd /app/toposoid-common-table-recognition-web && ./get_test_token.sh") && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
+TOKEN=$(docker exec -i $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-common-table-recognition-web/ {print $1}') bash -c "cd /app/toposoid-common-table-recognition-web && ./get_test_token.sh") && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
 "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040292480&fileKind=1"
 }' http://localhost:9019/getFeatureVector
 ```
